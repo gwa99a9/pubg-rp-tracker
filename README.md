@@ -1,121 +1,155 @@
 # PUBG RP Tracker
 
-A mission tracker for the PUBG Mobile Royale Pass. It lists every weekly and
-season challenge, what each one pays in RP, and turns that into the only number
-that matters: your pass level.
+A mission tracker for PUBG Mobile passes. It lists every mission in a pass,
+what each one pays, and turns that into the only number that matters: your
+level.
 
-Tick missions off as you finish them. Progress is saved in your own browser, so
-two people opening the same page see their own lists.
+Tick missions off as you finish them. Progress is saved in your own browser
+and kept separately for each pass, so two people opening the same page see
+their own lists and finishing a season never disturbs the next one.
 
 ## What it shows
 
-- **Weekly challenges** — 55 missions across weeks 1 to 4, worth 4,490 RP.
-  Weeks 5 and 6 appear locked until they drop.
-- **Season challenges** — 30 missions worth 4,100 RP.
-- **Pass level** — your level out of 100, RP needed for the next one, and how far
-  every remaining mission would carry you.
-- **An adjustable RP total** — set the RP you hold from everything else (matches,
-  BP, events, rank rewards) either as a raw number or by level, and mission ticks
-  stack on top of it.
+- **A pass switcher** — the current season plus every past one still on file.
+- **Weekly challenges** — grouped by week, with unreleased weeks locked.
+- **Season challenges** — the long list that runs the whole pass.
+- **Pass level** — your level out of 100, RP to the next one, and how far every
+  remaining mission would carry you. Level 100 is a milestone, not a ceiling:
+  levels and RP keep counting past it.
+- **An adjustable RP total** — set the RP you hold from everything else
+  (matches, BP, events, rank rewards) as a raw number or by level, and mission
+  ticks stack on top.
 
-Both lists together are worth 8,590 RP. A level costs 100 RP, so the missions
-alone are worth 85 levels. Level 100 is a milestone rather than a ceiling — the
-tracker keeps counting levels and RP past it. The tracker makes that gap explicit instead of letting you
-assume missions are enough.
+Current contents:
+
+| Pass                        | Missions | RP     |
+| --------------------------- | -------- | ------ |
+| Valkyrie Unbound (current)  | 98       | 9,690  |
+| Midnight Hunters (finished) | 111      | 10,790 |
 
 ## Running it
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build into dist/
-npm run preview  # serve the production build
+npm run dev               # http://localhost:5173
+npm run build             # production build into dist/
+npm run build:standalone  # inlines everything into standalone.html
+npm run preview           # serve the production build
 ```
 
-There is also `standalone.html` in the repo root — the whole app inlined into a
-single file. Open it in a browser or drop it on any static host; no build step,
-no server.
+`standalone.html` in the repo root is the whole app in a single file. Open it
+in a browser or drop it on any static host — no build step, no server.
 
-## Deploying
+## How the data is shaped
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every
-push to `main`. To switch it on: **Settings → Pages → Source → GitHub Actions**.
-The site then lives at `https://<user>.github.io/pubg-rp-tracker/`.
+Everything lives in [`src/data`](src/data):
 
-The Vite `base` is `./`, so the same build also works in a subfolder or opened
-straight off disk.
+```
+src/data/
+  types.ts              Pass, Track, Mission
+  index.ts              the list of passes
+  passes/
+    valkyrie-unbound.ts
+    midnight-hunters.ts
+```
 
-## Where the data lives
+A **Pass** is anything with its own missions and its own saved progress: a
+Royale Pass season, a Bonus Challenge, a Prize Path, a separate battle pass.
+A pass holds one or more **Tracks**, which become the tabs. A track is either
+`layout: "weekly"` (grouped by week, with the week selector) or
+`layout: "flat"` (one list).
 
-Everything is in [`src/data/missions.ts`](src/data/missions.ts). No database, no
-API — edit the file, commit, done.
+Nothing about weeks, seasons or RP is hardcoded in the UI — it all comes from
+the pass, so a pass with no weeks, no levels, or five tracks works without
+touching a component.
 
-### Adding a new week
+### Adding a season
 
-Add the missions with the right `week`, then widen `releasedWeeks`:
+Copy an existing file in `passes/`, replace the missions, and list it first in
+`index.ts`. Set `active: false` on the one that just ended — it stays in the
+switcher, marked "past", and keeps whatever ticks it had.
 
 ```ts
-export const releasedWeeks: Week[] = [1, 2, 3];
+export const nextSeason: Pass = {
+  id: "frozen-tide", // never rename: saved progress is keyed on it
+  name: "Frozen Tide",
+  kind: "Royale Pass",
+  mode: "Arctic Chronicles",
+  ends: "2027-03-18", // from the in-game countdown
+  active: true,
+  levels: { per: 100, max: 100, unit: "RP" },
+  weeks: { total: 6, released: [1, 2] },
+  tracks: [/* ... */],
+};
 ```
 
-The week button unlocks, a new section appears, and every total recalculates.
+### Adding a non-weekly pass
+
+A Bonus Challenge or Prize Path needs no `weeks`, and can skip `levels` if it
+has no level ladder — the level panel is then left out and the page shows
+points and completion only:
+
+```ts
+export const bonusChallenge: Pass = {
+  id: "bonus-challenge-c7s22",
+  name: "Bonus Challenge",
+  kind: "Bonus Challenge",
+  active: true,
+  tracks: [
+    {
+      id: "bonus",
+      label: "Bonus missions",
+      layout: "flat",
+      emptyNote: "Screenshot them and they slot straight in.",
+      missions: [/* ... */],
+    },
+  ],
+};
+```
+
+Give a pass its own `levels.unit` if it pays something other than RP — the
+whole panel relabels itself.
 
 ### Adding a mission
 
 ```ts
 {
-  id: "w3-headshots",     // unique; progress is saved against this
-  week: 3,                // omit for season challenges
+  id: "w6-headshots",     // unique within the pass; progress is keyed on it
+  week: 6,                // omit in a flat track
   tag: "Elite",           // or null, "Friend Boost", "Team Boost",
                           // "Friend Bonus", "Repeatable"
   text: "Eliminate 5 enemies with headshots in Classic Mode.",
   rp: 60,                 // or  rp: null, item: "Crate coupon x1"
-  repeats: 1,             // 6 for the repeatable weekly grind missions
+  repeats: 1,             // 6 for the repeatable weekly grind
   cards: 2,               // fixed per RP: 30->1, 60->2, 100->4,
-                          // 150->6, 200->8; omit for coupon
-                          // missions and the repeatable grind
+                          // 150->6, 200->8. Omit for coupon missions
+                          // and the repeatable grind, which have no buyout.
 }
 ```
 
-`id` is the key progress is stored under, so changing one resets that mission
-for anyone who had already ticked it. Adding and removing missions is safe —
-unknown ids in saved data are ignored.
+Changing an `id` resets that mission for anyone who had ticked it. Adding and
+removing missions is safe — unknown ids in saved data are ignored.
 
-### Rolling over to a new season
-
-Replace both mission arrays, then update the season block at the top of the
-file:
+### Releasing a week
 
 ```ts
-export const SEASON_NAME = "Valkyrie Unbound";
-export const SEASON_MODE = "Arctic Chronicles";
-export const SEASON_ENDS = "2027-01-15";   // from the in-game countdown
-export const releasedWeeks: Week[] = [1, 2, 3, 4];
+weeks: { total: 6, released: [1, 2, 3] },
 ```
 
-Also bump `KEY` in [`src/lib/store.ts`](src/lib/store.ts) to a new season slug.
-Saved progress is keyed on it, so changing it starts every visitor from zero
-instead of carrying the old pass's ticks and RP into the new one.
-
-### Changing the pass rules
-
-```ts
-export const RP_PER_LEVEL = 100;
-export const MAX_LEVEL = 100;
-export const TOTAL_WEEKS = 6;
-```
+The week button unlocks, a new section appears, and every total recalculates.
 
 ## How saving works
 
-`src/lib/store.ts` writes one JSON blob per visitor. It prefers a host-provided
-`window.storage` API when one exists, and otherwise uses `localStorage`. If both
-are blocked it falls back to memory and the page says so rather than pretending
-to save. Nothing leaves the browser and there is no account.
+[`src/lib/store.ts`](src/lib/store.ts) writes one JSON record per pass, under
+`pubg-rp-<pass id>`. It prefers a host-provided `window.storage` API when one
+exists and otherwise uses `localStorage`. If both are blocked it falls back to
+memory and the page says so rather than pretending to save. Nothing leaves the
+browser and there is no account.
 
 ## Stack
 
-React 19, TypeScript, Vite, Tailwind CSS. Three dependencies at runtime and no
-UI framework — the styling is hand-written to match the in-game panels.
+React 19, TypeScript, Vite, Tailwind CSS. Two runtime dependencies and no UI
+framework — the styling is hand-written to match the in-game panels.
 
 ## Not affiliated
 

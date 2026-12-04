@@ -1,21 +1,24 @@
 /**
- * Per-visitor progress, saved outside the page.
+ * Per-visitor progress, saved outside the page and scoped to one pass.
  *
- * Prefers the artifact storage API (private to each viewer, survives reloads).
- * Falls back to localStorage when this file is opened straight from disk or
- * hosted somewhere plain. Both paths are guarded, so a blocked or full store
- * degrades to an in-memory session instead of breaking the page.
+ * Prefers the artifact storage API (private to each viewer, survives
+ * reloads). Falls back to localStorage when the file is opened straight
+ * from disk or hosted somewhere plain. Both paths are guarded, so a
+ * blocked or full store degrades to an in-memory session rather than
+ * breaking the page.
+ *
+ * Each pass keeps its own record under its own key, so finishing a season
+ * never disturbs the next one and an old season stays browsable with the
+ * ticks it had.
  */
 
-// Keyed per season: a new season starts everyone from zero rather than
-// carrying the previous pass's ticks and RP across.
-const KEY = "pubg-rp-valkyrie-unbound";
+const keyFor = (passId: string) => `pubg-rp-${passId}`;
 
 export type Saved = {
   v: 1;
   done: string[];
   reps: Record<string, number>;
-  /** RP held outside the mission lists — the figure the player adjusts. */
+  /** Points held outside the mission lists — the figure the player adjusts. */
   baseRp?: number;
   /** Older saves stored a level instead. Read for migration, never written. */
   level?: number;
@@ -24,7 +27,7 @@ export type Saved = {
 type Backend = "cloud" | "local" | "memory";
 
 let backend: Backend = "memory";
-let memory: string | null = null;
+const memory = new Map<string, string>();
 
 function artifactStore(): any | null {
   const w = window as any;
@@ -46,15 +49,16 @@ export function whereItSaves(): Backend {
   return backend;
 }
 
-export async function loadProgress(): Promise<Saved | null> {
+export async function loadProgress(passId: string): Promise<Saved | null> {
+  const key = keyFor(passId);
   const store = artifactStore();
+
   if (store) {
     backend = "cloud";
     try {
-      const hit = await store.get(KEY, false);
+      const hit = await store.get(key, false);
       return hit?.value ? (JSON.parse(hit.value) as Saved) : null;
     } catch {
-      // Nothing saved yet, or a read error — start clean either way.
       return null;
     }
   }
@@ -62,7 +66,7 @@ export async function loadProgress(): Promise<Saved | null> {
   if (localOk()) {
     backend = "local";
     try {
-      const raw = window.localStorage.getItem(KEY);
+      const raw = window.localStorage.getItem(key);
       return raw ? (JSON.parse(raw) as Saved) : null;
     } catch {
       return null;
@@ -70,17 +74,21 @@ export async function loadProgress(): Promise<Saved | null> {
   }
 
   backend = "memory";
-  return memory ? (JSON.parse(memory) as Saved) : null;
+  const held = memory.get(key);
+  return held ? (JSON.parse(held) as Saved) : null;
 }
 
-export async function saveProgress(data: Saved): Promise<boolean> {
+export async function saveProgress(
+  passId: string,
+  data: Saved,
+): Promise<boolean> {
+  const key = keyFor(passId);
   const body = JSON.stringify(data);
   const store = artifactStore();
 
   if (store) {
     try {
-      const res = await store.set(KEY, body, false);
-      return !!res;
+      return !!(await store.set(key, body, false));
     } catch {
       return false;
     }
@@ -88,22 +96,23 @@ export async function saveProgress(data: Saved): Promise<boolean> {
 
   if (backend === "local") {
     try {
-      window.localStorage.setItem(KEY, body);
+      window.localStorage.setItem(key, body);
       return true;
     } catch {
       return false;
     }
   }
 
-  memory = body;
+  memory.set(key, body);
   return true;
 }
 
-export async function clearProgress(): Promise<void> {
+export async function clearProgress(passId: string): Promise<void> {
+  const key = keyFor(passId);
   const store = artifactStore();
   if (store) {
     try {
-      await store.delete(KEY, false);
+      await store.delete(key, false);
     } catch {
       /* already gone */
     }
@@ -111,11 +120,11 @@ export async function clearProgress(): Promise<void> {
   }
   if (backend === "local") {
     try {
-      window.localStorage.removeItem(KEY);
+      window.localStorage.removeItem(key);
     } catch {
       /* ignore */
     }
     return;
   }
-  memory = null;
+  memory.delete(key);
 }
