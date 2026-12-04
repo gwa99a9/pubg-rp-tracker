@@ -13,6 +13,8 @@ export type StatusFigures = {
   poolRp: number;
   cardsLeft: number;
   missionsLeft: number;
+  /** Every mission in the pass, done or not. */
+  missionCount: number;
 };
 
 function Stat({
@@ -105,16 +107,21 @@ function NumberField({
 export function PassStatus({
   f,
   levels,
+  unit,
   readOnlyNote,
   onBaseRpChange,
 }: {
   f: StatusFigures;
-  levels: Levels;
+  /** Omitted when the pass has no level ladder, or none we can verify. */
+  levels?: Levels;
+  unit: string;
   /** Shown instead of the countdown when the pass is over. */
   readOnlyNote?: string;
   onBaseRpChange: (n: number) => void;
 }) {
-  const { per: PER, max: MAX, unit: UNIT } = levels;
+  const UNIT = unit;
+  const PER = levels?.per ?? 0;
+  const MAX = levels?.max ?? 0;
   const TARGET = MAX * PER;
   const INPUT_MAX = 99_999;
 
@@ -144,92 +151,97 @@ export function PassStatus({
       style={{ background: "var(--panel)", border: "1px solid var(--line)" }}
       aria-label="Pass level"
     >
-      <div className="px-5 sm:px-6 pt-5 pb-5">
-        <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-          <div>
-            <p
-              className="cond m-0"
-              style={{ fontSize: 13.5, color: "var(--muted)" }}
-            >
-              Pass level
-            </p>
-            <div className="flex items-baseline gap-2">
-              <span
-                className="cond tabular"
-                style={{
-                  fontSize: 72,
-                  lineHeight: 0.85,
-                  fontWeight: 700,
-                  color: "var(--gold)",
-                }}
+      {levels && (
+        <div className="px-5 sm:px-6 pt-5 pb-5">
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+            <div>
+              <p
+                className="cond m-0"
+                style={{ fontSize: 13.5, color: "var(--muted)" }}
               >
-                {level}
-              </span>
-              <span
-                className="cond"
-                style={{ fontSize: 21, color: "var(--gold-deep)" }}
+                Pass level
+              </p>
+              <div className="flex items-baseline gap-2">
+                <span
+                  className="cond tabular"
+                  style={{
+                    fontSize: 72,
+                    lineHeight: 0.85,
+                    fontWeight: 700,
+                    color: "var(--gold)",
+                  }}
+                >
+                  {level}
+                </span>
+                <span
+                  className="cond"
+                  style={{ fontSize: 21, color: "var(--gold-deep)" }}
+                >
+                  {pastNow > 0 ? `+${pastNow} past ${MAX}` : `of ${MAX}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex-1 min-w-[220px] pb-1">
+              <div
+                className="h-[10px] w-full"
+                style={{ background: "#24262a" }}
               >
-                {pastNow > 0 ? `+${pastNow} past ${MAX}` : `of ${MAX}`}
-              </span>
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${(intoLevel / PER) * 100}%`,
+                    background: "linear-gradient(90deg,#a97505,#ffd766)",
+                    transition: "width .35s cubic-bezier(.16,1,.3,1)",
+                  }}
+                />
+              </div>
+              <p
+                className="cond tabular m-0 mt-2"
+                style={{ fontSize: 14.5, color: "#e8e4dd" }}
+              >
+                {`${intoLevel} of ${PER} ${UNIT} into this level — ${toNext} more reaches level ${level + 1}.`}
+              </p>
             </div>
           </div>
 
-          <div className="flex-1 min-w-[220px] pb-1">
-            <div className="h-[10px] w-full" style={{ background: "#24262a" }}>
+          {/* whole-pass ruler */}
+          <div className="mt-5">
+            <div
+              className="relative h-[6px] w-full"
+              style={{ background: "#24262a" }}
+            >
               <div
                 className="h-full"
                 style={{
-                  width: `${(intoLevel / PER) * 100}%`,
-                  background: "linear-gradient(90deg,#a97505,#ffd766)",
+                  width: `${levelPct * 100}%`,
+                  background: "var(--gold-deep)",
                   transition: "width .35s cubic-bezier(.16,1,.3,1)",
+                }}
+              />
+              <div
+                className="absolute top-0 h-full"
+                style={{
+                  left: `${levelPct * 100}%`,
+                  width: `${hatchPct * 100}%`,
+                  background:
+                    "repeating-linear-gradient(90deg,#5c4a1f 0 6px,transparent 6px 11px)",
                 }}
               />
             </div>
             <p
               className="cond tabular m-0 mt-2"
-              style={{ fontSize: 14.5, color: "#e8e4dd" }}
+              style={{ fontSize: 13.5, color: "var(--muted)" }}
             >
-              {`${intoLevel} of ${PER} ${UNIT} into this level — ${toNext} more reaches level ${level + 1}.`}
+              Solid is where you are. Hatched is where every remaining mission
+              would carry you — level {finishAll}
+              {pastFinish > 0
+                ? `, which is ${pastFinish} past ${MAX} on ${fmt(finishRp)} ${UNIT}.`
+                : "."}
             </p>
           </div>
         </div>
-
-        {/* whole-pass ruler */}
-        <div className="mt-5">
-          <div
-            className="relative h-[6px] w-full"
-            style={{ background: "#24262a" }}
-          >
-            <div
-              className="h-full"
-              style={{
-                width: `${levelPct * 100}%`,
-                background: "var(--gold-deep)",
-                transition: "width .35s cubic-bezier(.16,1,.3,1)",
-              }}
-            />
-            <div
-              className="absolute top-0 h-full"
-              style={{
-                left: `${levelPct * 100}%`,
-                width: `${hatchPct * 100}%`,
-                background:
-                  "repeating-linear-gradient(90deg,#5c4a1f 0 6px,transparent 6px 11px)",
-              }}
-            />
-          </div>
-          <p
-            className="cond tabular m-0 mt-2"
-            style={{ fontSize: 13.5, color: "var(--muted)" }}
-          >
-            Solid is where you are. Hatched is where every remaining mission
-            would carry you — level {finishAll}
-            {pastFinish > 0
-              ? `, which is ${pastFinish} past ${MAX} on ${fmt(finishRp)} ${UNIT}.`
-              : "."}
-          </p>
-        </div>
-      </div>
+      )}
 
       {/* ---------- the adjustable total ---------- */}
       <div
@@ -283,23 +295,25 @@ export function PassStatus({
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
-            <label
-              className="cond"
-              htmlFor="base-level"
-              style={{ fontSize: 14, color: "var(--muted)" }}
-            >
-              or set by level
-            </label>
-            <NumberField
-              id="base-level"
-              value={Math.floor(f.baseRp / PER)}
-              max={Math.floor(INPUT_MAX / PER)}
-              step={1}
-              width={64}
-              onCommit={(n) => onBaseRpChange(n * PER)}
-            />
-          </div>
+          {levels && (
+            <div className="flex items-center gap-2">
+              <label
+                className="cond"
+                htmlFor="base-level"
+                style={{ fontSize: 14, color: "var(--muted)" }}
+              >
+                or set by level
+              </label>
+              <NumberField
+                id="base-level"
+                value={Math.floor(f.baseRp / PER)}
+                max={Math.floor(INPUT_MAX / PER)}
+                step={1}
+                width={64}
+                onCommit={(n) => onBaseRpChange(n * PER)}
+              />
+            </div>
+          )}
         </div>
 
         <p
@@ -314,7 +328,7 @@ export function PassStatus({
         </p>
         <p className="cond m-0 mt-1" style={{ fontSize: 13, color: "#5f6369" }}>
           {readOnlyNote ??
-            `Bump this figure whenever ${UNIT} arrives from somewhere else — matches, BP, events, rank rewards. Keep the missions below as ticks so they aren't counted twice.`}
+            `Bump this figure whenever more ${UNIT} comes in from elsewhere — matches, BP, events, rank rewards. Keep the missions below as ticks so they aren't counted twice.`}
         </p>
       </div>
 
@@ -326,9 +340,11 @@ export function PassStatus({
           label={`${UNIT} so far`}
           value={fmt(heldRp)}
           sub={
-            pastNow > 0
-              ? `level ${level} — ${pastNow} past ${MAX}`
-              : `level ${level} · ${fmt(TARGET - heldRp)} ${UNIT} to ${MAX}`
+            !levels
+              ? `of ${fmt(f.poolRp)} ${UNIT} in this pass`
+              : pastNow > 0
+                ? `level ${level} — ${pastNow} past ${MAX}`
+                : `level ${level} · ${fmt(TARGET - heldRp)} ${UNIT} to ${MAX}`
           }
           tone="var(--gold)"
         />
@@ -342,24 +358,38 @@ export function PassStatus({
         <Stat
           label="Missions left"
           value={fmt(f.missionsLeft)}
-          sub={`${fmt(f.cardsLeft)} mission cards to buy out`}
-        />
-        <Stat
-          label={
-            shortfall > 0 ? `Short of level ${MAX}` : `Clears level ${MAX} by`
-          }
-          value={
-            shortfall > 0
-              ? `${fmt(shortfall)} ${UNIT}`
-              : `+${pastFinish} ${pastFinish === 1 ? "level" : "levels"}`
-          }
+          // Only the Royale Pass sells mission-card buyouts.
           sub={
-            shortfall > 0
-              ? "must come from matches and BP"
-              : `${fmt(spareRp)} ${UNIT} past the milestone`
+            f.cardsLeft > 0
+              ? `${fmt(f.cardsLeft)} mission cards to buy out`
+              : `of ${fmt(f.missionCount)} in this pass`
           }
-          tone={shortfall > 0 ? "#d98a5a" : "#7fb069"}
         />
+        {levels ? (
+          <Stat
+            label={
+              shortfall > 0 ? `Short of level ${MAX}` : `Clears level ${MAX} by`
+            }
+            value={
+              shortfall > 0
+                ? `${fmt(shortfall)} ${UNIT}`
+                : `+${pastFinish} ${pastFinish === 1 ? "level" : "levels"}`
+            }
+            sub={
+              shortfall > 0
+                ? "must come from matches and BP"
+                : `${fmt(spareRp)} ${UNIT} past the milestone`
+            }
+            tone={shortfall > 0 ? "#d98a5a" : "#7fb069"}
+          />
+        ) : (
+          <Stat
+            label="Everything ticked gives"
+            value={`${fmt(finishRp)} ${UNIT}`}
+            sub="no level ladder recorded for this pass"
+            tone="#7fb069"
+          />
+        )}
       </div>
     </section>
   );

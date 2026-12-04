@@ -4,10 +4,11 @@ export const valkyrieUnbound: Pass = {
   id: "valkyrie-unbound",
   name: "Valkyrie Unbound",
   kind: "Royale Pass",
+  unit: "RP",
   mode: "Arctic Chronicles",
   ends: "2027-01-15",
   active: true,
-  levels: { per: 100, max: 100, unit: "RP" },
+  levels: { per: 100, max: 100 },
   weeks: { total: 5, released: [1, 2, 3, 4, 5] },
   tracks: [
     {

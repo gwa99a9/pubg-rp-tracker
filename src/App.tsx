@@ -29,7 +29,7 @@ const fmt = (n: number) => n.toLocaleString("en-US");
 /* small pieces                                                        */
 /* ------------------------------------------------------------------ */
 
-function Coin({ m, dim }: { m: Mission; dim: boolean }) {
+function Coin({ m, dim, unit }: { m: Mission; dim: boolean; unit: string }) {
   const isItem = m.rp === null;
   return (
     <div
@@ -68,7 +68,7 @@ function Coin({ m, dim }: { m: Mission; dim: boolean }) {
         className="cond mt-1 leading-none"
         style={{ fontSize: 11, color: isItem ? "#a071c7" : "#9c8352" }}
       >
-        {isItem ? "item" : "RP"}
+        {isItem ? "item" : unit}
       </div>
     </div>
   );
@@ -92,12 +92,14 @@ function TagChip({ tag }: { tag: Tag }) {
 
 function MissionRow({
   m,
+  unit,
   done,
   reps,
   onToggle,
   onStep,
 }: {
   m: Mission;
+  unit: string;
   done: boolean;
   reps: number;
   onToggle: () => void;
@@ -124,7 +126,7 @@ function MissionRow({
         />
       )}
 
-      <Coin m={m} dim={complete} />
+      <Coin m={m} dim={complete} unit={unit} />
 
       <div className="min-w-0 flex-1 basis-[calc(100%-66px)] sm:basis-0 pt-0.5">
         <p
@@ -147,8 +149,8 @@ function MissionRow({
               className="cond tabular"
               style={{ fontSize: 13, color: "var(--muted)" }}
             >
-              {reps} of {m.repeats} turn-ins · {fmt(m.rp! * m.repeats)} RP for
-              all six
+              {reps} of {m.repeats} turn-ins · {fmt(m.rp! * m.repeats)} {unit}{" "}
+              for all {m.repeats}
             </span>
           )}
           {m.cards && !complete && (
@@ -394,6 +396,7 @@ export default function App() {
       poolRp: all.reduce((s, x) => s + x.total, 0),
       cardsLeft: open.reduce((s, m) => s + (m.cards ?? 0), 0),
       missionsLeft: open.length,
+      missionCount: pass.tracks.reduce((s, t) => s + t.missions.length, 0),
     };
   }, [pass, tally, isComplete, baseRp]);
 
@@ -546,18 +549,17 @@ export default function App() {
         </header>
 
         {/* ---------- pass level ---------- */}
-        {levels && (
-          <PassStatus
-            f={figures}
-            levels={levels}
-            readOnlyNote={
-              pass.active
-                ? undefined
-                : "This pass is over. Ticks and totals here are kept for reference only."
-            }
-            onBaseRpChange={setBaseRp}
-          />
-        )}
+        <PassStatus
+          f={figures}
+          levels={levels}
+          unit={pass.unit}
+          readOnlyNote={
+            pass.active
+              ? undefined
+              : "This pass is over. Ticks and totals here are kept for reference only."
+          }
+          onBaseRpChange={setBaseRp}
+        />
 
         {/* ---------- track tabs ---------- */}
         <nav className="mt-10 flex flex-wrap" aria-label="Challenge type">
@@ -615,26 +617,25 @@ export default function App() {
             className="cond tabular"
             style={{ fontSize: 17, color: "#e8e4dd" }}
           >
-            {fmt(left)} RP left here
+            {fmt(left)} {pass.unit} left here
           </span>
           <span
             className="cond tabular"
             style={{ fontSize: 14.5, color: "var(--muted)" }}
           >
-            {totals.done} of {totals.count} ticked · {fmt(totals.earned)} RP
-            banked
+            {totals.done} of {totals.count} ticked · {fmt(totals.earned)}{" "}
+            {pass.unit} banked
             {totals.coupons > 0 &&
               ` · ${totals.couponsGot} of ${totals.coupons} crate coupons`}
           </span>
-          {levels && (
-            <span
-              className="cond tabular ml-auto"
-              style={{ fontSize: 14.5, color: "var(--gold-deep)" }}
-            >
-              worth {Math.floor(left / levels.per)} more levels
-              {perDay > 0 && ` · ${fmt(perDay)} RP a day to clear it`}
-            </span>
-          )}
+          <span
+            className="cond tabular ml-auto"
+            style={{ fontSize: 14.5, color: "var(--gold-deep)" }}
+          >
+            {levels && `worth ${Math.floor(left / levels.per)} more levels`}
+            {levels && perDay > 0 && " · "}
+            {perDay > 0 && `${fmt(perDay)} ${pass.unit} a day to clear it`}
+          </span>
         </div>
 
         {/* ---------- controls ---------- */}
@@ -831,7 +832,7 @@ export default function App() {
                         style={{ fontSize: 15, color: "var(--muted)" }}
                       >
                         {t.done} of {t.count} done · {fmt(t.total - t.earned)}{" "}
-                        RP left
+                        {pass.unit} left
                       </span>
                       <button
                         onClick={() => markWeek(g.week!, !allDone)}
@@ -864,6 +865,7 @@ export default function App() {
                         )}
                         <MissionRow
                           m={m}
+                          unit={pass.unit}
                           done={!!doneMap[m.id]}
                           reps={repMap[m.id] ?? 0}
                           onToggle={() =>
@@ -924,20 +926,27 @@ export default function App() {
             className="cond m-0"
             style={{ fontSize: 14, color: "#5f6369", maxWidth: "72ch" }}
           >
-            {levels && (
+            {levels ? (
               <>
-                A level costs {levels.per} {levels.unit} and the pass runs to{" "}
+                A level costs {levels.per} {pass.unit} and the pass runs to{" "}
                 {levels.max}, so reaching the milestone takes{" "}
-                {fmt(levels.max * levels.per)} {levels.unit}; levels keep
-                counting past it. Every track in {pass.name} together is worth{" "}
-                {fmt(figures.poolRp)} {levels.unit}, and the rest comes from
+                {fmt(levels.max * levels.per)} {pass.unit}; levels keep counting
+                past it. Every track in {pass.name} together is worth{" "}
+                {fmt(figures.poolRp)} {pass.unit}, and the rest comes from
                 matches, BP and events.{" "}
+              </>
+            ) : (
+              <>
+                Every track in {pass.name} together is worth{" "}
+                {fmt(figures.poolRp)} {pass.unit}. This pass has no level ladder
+                recorded, because the points each level costs is not shown in
+                the event screens — add one to its data file and the level panel
+                appears.{" "}
               </>
             )}
             Repeatable missions count at all their turn-ins, and missions paying
-            a crate coupon sit outside the {levels?.unit ?? "point"} figures.
-            Each pass keeps its own ticks, so switching between them never mixes
-            progress.
+            an item instead of {pass.unit} sit outside these figures. Each pass
+            keeps its own ticks, so switching between them never mixes progress.
           </p>
         </footer>
       </div>

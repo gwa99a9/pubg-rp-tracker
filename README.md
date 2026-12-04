@@ -50,6 +50,7 @@ src/data/
   index.ts              the list of passes
   passes/
     valkyrie-unbound.ts
+    godzilla-prize-path.ts
     midnight-hunters.ts
 ```
 

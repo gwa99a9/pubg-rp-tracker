@@ -46,8 +46,6 @@ export type Levels = {
   per: number;
   /** The headline milestone. Levels keep counting past it. */
   max: number;
-  /** What the points are called, e.g. "RP". */
-  unit: string;
 };
 
 /**
@@ -61,13 +59,19 @@ export type Pass = {
   name: string;
   /** e.g. "Royale Pass", "Bonus Challenge", "Prize Path". */
   kind: string;
+  /** What this pass's points are called, e.g. "RP", "Points". */
+  unit: string;
   /** Themed mode running alongside it, if any. */
   mode?: string;
   /** ISO date the pass closes. Omit when unknown or already over. */
   ends?: string;
   /** false for a finished pass: still browsable, not the default. */
   active: boolean;
-  /** Level ladder. Omit for a pass that has no levels. */
+  /**
+   * Level ladder. Omit when a pass has no levels, or when the cost per
+   * level isn't known — the level panel is then left out and the page
+   * shows points and completion only.
+   */
   levels?: Levels;
   /** Only for a pass with a weekly track. */
   weeks?: { total: number; released: number[] };

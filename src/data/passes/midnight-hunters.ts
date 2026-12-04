@@ -12,9 +12,10 @@ export const midnightHunters: Pass = {
   id: "midnight-hunters",
   name: "Midnight Hunters",
   kind: "Royale Pass",
+  unit: "RP",
   mode: "Midnight Hunters",
   active: false,
-  levels: { per: 100, max: 100, unit: "RP" },
+  levels: { per: 100, max: 100 },
   weeks: { total: 6, released: [1, 2, 3, 4, 5, 6] },
   tracks: [
     {
