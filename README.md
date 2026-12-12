@@ -10,22 +10,25 @@ their own lists and finishing a season never disturbs the next one.
 
 ## What it shows
 
-- **A pass switcher** — the current season plus every past one still on file.
+- **A pass switcher** — every pass on file: the current season, anything
+  running alongside it, and past seasons kept for reference.
 - **Weekly challenges** — grouped by week, with unreleased weeks locked.
 - **Season challenges** — the long list that runs the whole pass.
-- **Pass level** — your level out of 100, RP to the next one, and how far every
-  remaining mission would carry you. Level 100 is a milestone, not a ceiling:
-  levels and RP keep counting past it.
-- **An adjustable RP total** — set the RP you hold from everything else
+- **Pass level** — your level, points to the next one, and how far every
+  remaining mission would carry you. The headline level is a milestone, not a
+  ceiling: levels and points keep counting past it. A pass with no known level
+  cost simply leaves this panel out.
+- **An adjustable points total** — set what you hold from everything else
   (matches, BP, events, rank rewards) as a raw number or by level, and mission
   ticks stack on top.
 
 Current contents:
 
-| Pass                        | Missions | RP     |
-| --------------------------- | -------- | ------ |
-| Valkyrie Unbound (current)  | 98       | 9,690  |
-| Midnight Hunters (finished) | 111      | 10,790 |
+| Pass                                      | Missions | Points       |
+| ----------------------------------------- | -------- | ------------ |
+| Valkyrie Unbound — Royale Pass (current)  | 111      | 10,790 RP    |
+| Godzilla Prize Path (current)             | 94       | 8,180 Points |
+| Midnight Hunters — Royale Pass (finished) | 111      | 10,790 RP    |
 
 ## Running it
 
@@ -95,6 +98,8 @@ export const bonusChallenge: Pass = {
   id: "bonus-challenge-c7s22",
   name: "Bonus Challenge",
   kind: "Bonus Challenge",
+  unit: "Points", // relabels the whole page
+  ends: "2027-02-01",
   active: true,
   tracks: [
     {
@@ -108,8 +113,11 @@ export const bonusChallenge: Pass = {
 };
 ```
 
-Give a pass its own `levels.unit` if it pays something other than RP — the
-whole panel relabels itself.
+`passes/godzilla-prize-path.ts` is a worked example: four flat tracks, its
+own currency, no weeks, and no `levels` — it tops out at Lv. 30 in game, but
+the points each level costs is not shown anywhere in the event screens, so
+the ladder is left off rather than guessed. Add a `levels` block and the
+level panel appears.
 
 ### Adding a mission
 
