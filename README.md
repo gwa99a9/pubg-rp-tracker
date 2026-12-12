@@ -79,7 +79,7 @@ export const nextSeason: Pass = {
   ends: "2027-03-18", // from the in-game countdown
   active: true,
   levels: { per: 100, max: 100, unit: "RP" },
-  weeks: { total: 6, released: [1, 2] },
+  weeks: { total: 8, released: [1, 2] },
   tracks: [/* ... */],
 };
 ```
