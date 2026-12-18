@@ -26,7 +26,7 @@ Current contents:
 
 | Pass                                      | Missions | Points       |
 | ----------------------------------------- | -------- | ------------ |
-| Valkyrie Unbound — Royale Pass (current)  | 111      | 10,790 RP    |
+| Valkyrie Unbound — Royale Pass (current)  | 124      | 11,890 RP    |
 | Godzilla Prize Path (current)             | 94       | 8,180 Points |
 | Midnight Hunters — Royale Pass (finished) | 111      | 10,790 RP    |
 

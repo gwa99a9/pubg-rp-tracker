@@ -903,15 +903,17 @@ export default function App() {
                   className="cond m-0"
                   style={{ fontSize: 17, color: "var(--muted)" }}
                 >
-                  Week{totalWeeks > lastOut + 1 ? "s" : ""} {lastOut + 1}
-                  {totalWeeks > lastOut + 1 ? `–${totalWeeks}` : ""} haven't
-                  dropped yet.
+                  {totalWeeks > lastOut + 1
+                    ? `Weeks ${lastOut + 1}–${totalWeeks} haven't dropped yet.`
+                    : `Week ${totalWeeks} hasn't dropped yet.`}
                 </p>
                 <p
                   className="cond m-0 mt-1"
                   style={{ fontSize: 14, color: "#5f6369" }}
                 >
-                  They'll unlock one week at a time and appear in this list.
+                  {totalWeeks > lastOut + 1
+                    ? "They'll unlock one week at a time and appear in this list."
+                    : "It'll appear in this list once it unlocks."}
                 </p>
               </div>
             )}
